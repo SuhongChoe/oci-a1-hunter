@@ -127,13 +127,19 @@ def main():
             msg = (err.message or "").replace("\n", " ")
 
             if status == 429 or "TooManyRequests" in code:
-                log(f"[#{attempt}] Rate limited (429). Exiting current run cleanly; next schedule will retry.")
-                return
+                interval = min(interval + 15, 120)
+                backoff = 180 + random.randint(0, 20)
+                elapsed = time.monotonic() - start_ts
+                if elapsed + backoff >= max_run_seconds:
+                    log(f"[#{attempt}] Rate limited (429). Run window ending; next schedule will retry.")
+                    return
+                log(f"[#{attempt}] Rate limited (429). Backing off {backoff}s and adjusting interval to {interval}s...")
+                time.sleep(backoff)
             elif "Out of host capacity" in msg or "Out of capacity" in msg or status == 500:
                 elapsed = time.monotonic() - start_ts
-                sleep_sec = interval + random.randint(0, 12)
+                sleep_sec = interval + random.randint(2, 8)
                 if elapsed + sleep_sec >= max_run_seconds:
-                    log(f"[#{attempt}] Out of capacity. Run window finished ({int(elapsed)}s). Next schedule will continue.")
+                    log(f"[#{attempt}] Out of capacity. Run window finished ({int(elapsed)}s, {attempt} attempts). Next schedule will continue.")
                     return
                 log(f"[#{attempt}] Out of capacity. Sleeping {sleep_sec}s...")
                 time.sleep(sleep_sec)
