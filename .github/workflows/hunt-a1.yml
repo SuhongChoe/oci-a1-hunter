@@ -1,0 +1,72 @@
+name: OCI A1 Hunter
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: oci-a1-hunter
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-oci-v1
+
+      - name: Install OCI SDK
+        run: pip install --quiet oci
+
+      - name: Write OCI credentials from Encrypted Secrets
+        env:
+          OCI_CONFIG_TEXT: ${{ secrets.OCI_CONFIG_TEXT }}
+          OCI_API_KEY_PEM: ${{ secrets.OCI_API_KEY_PEM }}
+          SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+        run: |
+          mkdir -p ~/.oci ~/.ssh
+          printf '%s\n' "$OCI_CONFIG_TEXT" > ~/.oci/config
+          printf '%s\n' "$OCI_API_KEY_PEM" > ~/.oci/oci_api_key.pem
+          printf '%s\n' "$SSH_PUBLIC_KEY" > ~/.ssh/paseo_a1.pub
+          chmod 600 ~/.oci/config ~/.oci/oci_api_key.pem
+
+      - name: Run A1 Hunter
+        env:
+          OCI_AVAILABILITY_DOMAIN: ${{ secrets.OCI_AVAILABILITY_DOMAIN }}
+          OCI_SUBNET_ID: ${{ secrets.OCI_SUBNET_ID }}
+          OCI_IMAGE_ID: ${{ secrets.OCI_IMAGE_ID }}
+          OCI_DISPLAY_NAME: paseo-orchestra
+          OCI_OCPUS: '2'
+          OCI_MEMORY_GB: '12'
+          OCI_BOOT_VOLUME_GB: '100'
+          INTERVAL_SECONDS: '90'
+          MAX_RUN_SECONDS: '420'
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: python3 hunt_a1_ci.py
+
+      - name: Auto-disable workflow once A1 instance exists
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f a1_created.flag ]; then
+            echo "A1 instance created or already exists! Disabling future scheduled runs..."
+            gh workflow disable "OCI A1 Hunter" --repo "${{ github.repository }}"
+          fi
