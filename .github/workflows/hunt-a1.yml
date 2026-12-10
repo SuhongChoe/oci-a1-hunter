@@ -2,7 +2,7 @@ name: OCI A1 Hunter
 
 on:
   schedule:
-    - cron: '7,27,47 * * * *'
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 21
+    timeout-minutes: 58
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,7 +57,7 @@ jobs:
           OCI_MEMORY_GB: '12'
           OCI_BOOT_VOLUME_GB: '100'
           INTERVAL_SECONDS: '60'
-          MAX_RUN_SECONDS: '1140'
+          MAX_RUN_SECONDS: '3300'
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python3 hunt_a1_ci.py
 
