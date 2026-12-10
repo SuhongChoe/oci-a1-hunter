@@ -2,8 +2,13 @@ name: OCI A1 Hunter
 
 on:
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '13 * * * *'
   workflow_dispatch:
+    inputs:
+      max_run_seconds:
+        description: 'Run window in seconds (default 3300 = 55m)'
+        required: false
+        default: '3300'
 
 permissions:
   actions: write
@@ -57,16 +62,22 @@ jobs:
           OCI_MEMORY_GB: '12'
           OCI_BOOT_VOLUME_GB: '100'
           INTERVAL_SECONDS: '60'
-          MAX_RUN_SECONDS: '3300'
+          MAX_RUN_SECONDS: ${{ inputs.max_run_seconds || '3300' }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python3 hunt_a1_ci.py
 
-      - name: Auto-disable workflow once A1 instance exists
+      - name: Auto-disable on success or chain next run
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
+          CHAIN_PAT: ${{ secrets.CHAIN_PAT }}
         run: |
           if [ -f a1_created.flag ]; then
-            echo "A1 instance created or already exists! Disabling future scheduled runs..."
-            gh workflow disable "OCI A1 Hunter" --repo "${{ github.repository }}"
+            echo "A1 instance created or already exists! Disabling future runs..."
+            gh workflow disable hunt-a1.yml --repo "${{ github.repository }}"
+          elif [ -n "$CHAIN_PAT" ]; then
+            echo "Not created yet. Chaining next 55-minute run..."
+            GH_TOKEN="$CHAIN_PAT" gh workflow run hunt-a1.yml --repo "${{ github.repository }}" --ref main
+          else
+            echo "CHAIN_PAT not set; relying on scheduled trigger."
           fi
