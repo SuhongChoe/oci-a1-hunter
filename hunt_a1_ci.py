@@ -68,8 +68,8 @@ def main():
     max_run_seconds = int(os.environ.get("MAX_RUN_SECONDS", "420"))
     webhook_url = os.environ.get("WEBHOOK_URL", "")
 
-    if ocpus > 2 or memory_gb > 12:
-        log("[ERROR] Safety guard: Always Free A1 max is 2 OCPU / 12 GB RAM.")
+    if ocpus > 4 or memory_gb > 24:
+        log("[ERROR] Safety guard: PAYG A1 free-allowance cap is 4 OCPU / 24 GB RAM.")
         sys.exit(1)
 
     with open(ssh_pub_path, "r", encoding="utf-8") as f:
