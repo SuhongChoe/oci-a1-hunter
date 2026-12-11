@@ -58,8 +58,8 @@ jobs:
           OCI_SUBNET_ID: ${{ secrets.OCI_SUBNET_ID }}
           OCI_IMAGE_ID: ${{ secrets.OCI_IMAGE_ID }}
           OCI_DISPLAY_NAME: paseo-orchestra
-          OCI_OCPUS: '2'
-          OCI_MEMORY_GB: '12'
+          OCI_OCPUS: '4'
+          OCI_MEMORY_GB: '24'
           OCI_BOOT_VOLUME_GB: '100'
           INTERVAL_SECONDS: '60'
           MAX_RUN_SECONDS: ${{ inputs.max_run_seconds || '3300' }}
